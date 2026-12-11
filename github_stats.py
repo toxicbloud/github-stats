@@ -122,6 +122,7 @@ class Queries(object):
       }}
       nodes {{
         nameWithOwner
+        isFork
         stargazers {{
           totalCount
         }}
@@ -158,6 +159,7 @@ class Queries(object):
       }}
       nodes {{
         nameWithOwner
+        isFork
         stargazers {{
           totalCount
         }}
@@ -223,6 +225,10 @@ query {{
   }}
 }}
 """
+
+
+# Languages that mostly come from generated documentation
+EXCLUDED_LANGUAGES = {"HTML"}
 
 
 class Stats(object):
@@ -308,12 +314,16 @@ Languages:
                 name = repo.get("nameWithOwner")
                 if name in self._repos or name in self._exclude_repos:
                     continue
+                if repo.get("isFork"):
+                    continue
                 self._repos.add(name)
                 self._stargazers += repo.get("stargazers").get("totalCount", 0)
                 self._forks += repo.get("forkCount", 0)
 
                 for lang in repo.get("languages", {}).get("edges", []):
                     name = lang.get("node", {}).get("name", "Other")
+                    if name in EXCLUDED_LANGUAGES:
+                        continue
                     languages = await self.languages
                     if name in languages:
                         languages[name]["size"] += lang.get("size", 0)
